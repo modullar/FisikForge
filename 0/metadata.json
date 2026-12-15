@@ -1,0 +1,84 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01M9XX7NASZZ3GAWMKARFADC47",
+  "session_id": "64145100-6876-4948-8248-2f41daa15bfd",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-15T22:30:12.980739Z",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "app.py",
+    "conftest.py",
+    "parts.py",
+    "rules.py",
+    "tests/test_rules.py"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-sonnet-5-5",
+  "turn_id": "9913e45283c3",
+  "checkpoint_transcript_start": 252,
+  "transcript_lines_at_start": 252,
+  "compact_transcript_start": 22,
+  "token_usage": {
+    "input_tokens": 4,
+    "cache_creation_tokens": 4227,
+    "cache_read_tokens": 184739,
+    "output_tokens": 3782,
+    "api_call_count": 2
+  },
+  "session_token_usage": {
+    "input_tokens": 38,
+    "cache_creation_tokens": 75488,
+    "cache_read_tokens": 1332864,
+    "output_tokens": 15265,
+    "api_call_count": 18
+  },
+  "redaction": {
+    "replacements": 5,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 5,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_011kfeBu5csvmk7CrvRqjRAV",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "superpowers:systematic-debugging"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "9913e45283c3",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 42,
+        "end": 43,
+        "entry_ids": [
+          "569bad7d-3dd1-45f6-8ff2-2f9a99d3891d"
+        ],
+        "tool_use_id": "toolu_011kfeBu5csvmk7CrvRqjRAV"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_011kfeBu5csvmk7CrvRqjRAV"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: superpowers:systematic-debugging",
+        "default_collapsed": true
+      }
+    }
+  ]
+}
