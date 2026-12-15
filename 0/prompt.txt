@@ -1,0 +1,4 @@
+why is this failing:
+git remote add origin https://github.com/modullar/FisikForge.git
+git branch -M main
+git push -u origin main
