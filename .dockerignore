@@ -1,0 +1,13 @@
+.env
+.env.*
+.venv
+.git
+.entire
+.claude
+.cognee_system
+.cognee_data
+.cognee_cache
+out
+fisikforge
+__pycache__
+.pytest_cache

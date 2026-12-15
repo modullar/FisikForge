@@ -1,4 +1,7 @@
 """Streamlit page over the same functions as the CLI. Run: streamlit run ui.py"""
+import hmac
+import os
+
 import streamlit as st
 
 import app
@@ -13,6 +16,31 @@ import rules
 def show_error(error):
     """A short message only, never a traceback."""
     st.error(str(error) if isinstance(error, memory.AppError) else f"{type(error).__name__}: {str(error)[:300]}")
+
+
+def demo_mode():
+    """Public deployment: password needed, nothing that writes to memory or GitHub."""
+    return os.getenv("DM_DEMO", "") == "1"
+
+
+def password_ok(given, expected):
+    return bool(expected) and hmac.compare_digest(given.encode(), expected.encode())
+
+
+def signed_in():
+    if not demo_mode() or st.session_state.get("signed_in"):
+        return True
+    expected = os.getenv("DM_PASSWORD", "")
+    if not expected:
+        st.error("This demo is not configured yet: DM_PASSWORD is not set.")
+        return False
+    given = st.text_input("Demo password", type="password")
+    if password_ok(given, expected):
+        st.session_state["signed_in"] = True
+        st.rerun()
+    if given:
+        st.error("Wrong password.")
+    return False
 
 
 def proposal_view(part, proposal):
@@ -51,7 +79,7 @@ def proposal_view(part, proposal):
     met = "met" if proposal["target_met"] else "NOT met"
     st.text(f"Total: minus {proposal['total_saving_pct_toy']}% (toy), target {met}")
 
-    if st.button("Open change request"):
+    if not demo_mode() and st.button("Open change request"):
         try:
             st.success(ecr.open_change_request(proposal))
         except Exception as error:
@@ -91,6 +119,8 @@ def main():
     st.set_page_config(page_title="Design Memory", layout="wide")
     st.title("Design Memory")
     st.caption(f"Design-for-cost agent for sheet-metal parts. {rules.TOY_NOTE}")
+    if not signed_in():
+        return
     try:
         part = parts.load_part(st.selectbox("Part", parts.list_parts()))
     except Exception as error:
@@ -121,7 +151,10 @@ def main():
     if proposal and proposal["part_id"] == part["part_id"]:
         proposal_view(part, proposal)
         graph_view(part, proposal)
-    feedback_form(part)
+    if demo_mode():
+        st.caption("Public demo: invented sample data. Feedback and change requests are turned off.")
+    else:
+        feedback_form(part)
 
 
 main()
