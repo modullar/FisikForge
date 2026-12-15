@@ -3,6 +3,7 @@ import argparse
 import json
 import sys
 
+import feedback
 import memory
 import parts
 import proposer
@@ -81,6 +82,16 @@ def save_proposal(proposal):
     return path
 
 
+def cmd_feedback(args):
+    note = feedback.add(args.part_id, args.change, args.decision, " ".join(args.reason))
+    print(f"remembered in dataset '{feedback.DATASET}':\n{note}")
+
+
+def cmd_reset_feedback(args):
+    removed = feedback.reset()
+    print("feedback memory removed" if removed else "no feedback memory to remove")
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="app.py", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -93,6 +104,13 @@ def build_parser():
     propose.add_argument("--no-memory", action="store_true", help="baseline without Cognee")
     propose.add_argument("--strategy", choices=["a", "b"], default=proposer.DEFAULT_STRATEGY)
     propose.set_defaults(func=cmd_propose)
+    fb = sub.add_parser("feedback", help="store an engineer decision in memory")
+    fb.add_argument("part_id")
+    fb.add_argument("change", choices=list(rules.BY_ID))
+    fb.add_argument("decision", choices=list(feedback.DECISIONS))
+    fb.add_argument("reason", nargs="+")
+    fb.set_defaults(func=cmd_feedback)
+    sub.add_parser("reset-feedback", help="forget all engineer feedback").set_defaults(func=cmd_reset_feedback)
     return parser
 
 
