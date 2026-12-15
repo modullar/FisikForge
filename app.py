@@ -1,9 +1,11 @@
 """Design Memory: design-for-cost agent for sheet-metal parts."""
 import argparse
+import json
 import sys
 
 import memory
 import parts
+import proposer
 import rules
 
 SOURCES = {"ecr": "data/ecr_log.md", "supplier": "data/supplier_feedback.md"}
@@ -44,7 +46,39 @@ def cmd_propose(args):
             print(f"  {candidate.id}: minus {candidate.saving_pct}% (toy)")
         print(f"Total: minus {total}% (toy), target {'met' if total >= target else 'NOT met'}")
         return
-    raise memory.AppError("Proposal with memory is not built yet. Use --no-memory.")
+    proposal = proposer.build_proposal(part, proposer.assess(part, strategy=args.strategy))
+    print_proposal(proposal)
+    path = save_proposal(proposal)
+    print(f"\nSaved {path.relative_to(memory.ROOT)}")
+
+
+def print_proposal(proposal):
+    print("\nVerdicts from memory:")
+    for r in proposal["verdicts"]:
+        print(f"\n  {r['candidate']} (minus {r['saving_pct_toy']}% toy): {r['verdict'].upper()}")
+        print(f"    reason:  {r['reason']}")
+        print(f"    sources: {', '.join(r['sources']) or 'none'}")
+        for snippet in r["snippets"]:
+            print(f"    recalled [{snippet['dataset']}]: {snippet['text']}")
+    print("\nProposal:")
+    for change in proposal["changes"]:
+        review = "  (needs engineer review)" if change["needs_engineer_review"] else ""
+        print(f"  {change['candidate']}: minus {change['saving_pct_toy']}% (toy){review}")
+    if not proposal["changes"]:
+        print("  no change can be proposed, needs engineer review")
+    met = "met" if proposal["target_met"] else "NOT met"
+    print(f"Total: minus {proposal['total_saving_pct_toy']}% (toy), target {met}")
+
+
+def proposal_path(part_id):
+    return memory.ROOT / "out" / f"proposal_{part_id}.json"
+
+
+def save_proposal(proposal):
+    path = proposal_path(proposal["part_id"])
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(proposal, indent=2), encoding="utf-8")
+    return path
 
 
 def build_parser():
@@ -57,6 +91,7 @@ def build_parser():
     propose = sub.add_parser("propose", help="propose design changes for a part")
     propose.add_argument("part_id")
     propose.add_argument("--no-memory", action="store_true", help="baseline without Cognee")
+    propose.add_argument("--strategy", choices=["a", "b"], default=proposer.DEFAULT_STRATEGY)
     propose.set_defaults(func=cmd_propose)
     return parser
 

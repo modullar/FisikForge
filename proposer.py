@@ -1,4 +1,6 @@
 """Recall from memory, judge each candidate, build the proposal."""
+import re
+
 import parts
 import rules
 import verdicts
@@ -14,17 +16,34 @@ def broad_query(part):
     )
 
 
+def candidate_query(candidate):
+    return (
+        f"Has {candidate.change} been tried on a part with {candidate.features}? "
+        "What were the outcome and reason?"
+    )
+
+
 def assess(part, datasets=PROPOSER_DATASETS, strategy=DEFAULT_STRATEGY, recall=None, llm=verdicts.call_llm):
     """Return one result per candidate: verdict, reason, sources, recalled snippets."""
     if recall is None:
         import memory
 
         recall = memory.recall
+    if strategy not in ("a", "b"):
+        raise ValueError(f"unknown strategy {strategy}")
     candidates = rules.candidates_for(part)
     summary = parts.summary(part)
-    recalled = recall(broad_query(part), list(datasets), context_only=True)
-    judged = verdicts.judge(summary, candidates, recalled, llm)
-    return [_result(c, judged[c.id], recalled) for c in candidates]
+    names = list(datasets)
+    if strategy == "a":
+        recalled = recall(broad_query(part), names, context_only=True)
+        judged = verdicts.judge(summary, candidates, recalled, llm)
+        return [_result(c, judged[c.id], recalled) for c in candidates]
+    results = []
+    for candidate in candidates:
+        recalled = recall(candidate_query(candidate), names, context_only=True)
+        judged = verdicts.judge(summary, [candidate], recalled, llm)
+        results.append(_result(candidate, judged[candidate.id], recalled))
+    return results
 
 
 def _result(candidate, verdict, recalled):
@@ -36,19 +55,54 @@ def _result(candidate, verdict, recalled):
     }
 
 
+def source_lines(context):
+    """The stored text lines in a recalled graph context, without the query header and graph edges."""
+    blocks = re.findall(r"__node_content_start__(.*?)__node_content_end__", context, re.S)
+    text = "\n".join(blocks) if blocks else context
+    return list(dict.fromkeys(line.strip() for line in text.splitlines() if line.strip()))
+
+
 def snippets(recalled, sources, limit=500):
-    """The recalled lines that mention a cited source, with their dataset name."""
-    found = []
-    keys = [s.split()[0].strip(",.:").upper() for s in sources if s.upper().startswith("ECR-")]
+    """The recalled lines that back a cited source, with their dataset name."""
+    ecr_ids = [m.upper() for s in sources for m in re.findall(r"ECR-\d+", s, re.I)]
     wants_email = any("mail" in s.lower() or "supplier" in s.lower() for s in sources)
     wants_note = any("note" in s.lower() or "engineer" in s.lower() for s in sources)
+    found = []
     for item in recalled:
-        lines = [line.strip() for line in item["text"].splitlines() if line.strip()]
-        hits = [line for line in lines if any(line.upper().startswith(k) for k in keys)]
+        lines = source_lines(item["text"])
+        hits = [line for i in ecr_ids for line in lines if line.upper().startswith(i + ",")]
         if not hits and wants_email and item["dataset"].endswith("supplier"):
-            hits = [line for line in lines if "flange" in line or "flatness" in line]
-        if not hits and wants_note and item["dataset"].endswith("feedback"):
-            hits = [line for line in lines if "reason" in line.lower()]
+            hits = [line for line in lines if line.startswith("We ")] or lines[:3]
+        if not hits and wants_note and item["dataset"].endswith(("feedback", "reviews")):
+            hits = [line for line in lines if "reason" in line.lower()] or lines[:3]
         if hits:
             found.append({"dataset": item["dataset"], "text": " ".join(dict.fromkeys(hits))[:limit]})
     return found
+
+
+def build_proposal(part, results):
+    """Supported changes first, then no_precedent ones for review. Blocked and unknown never enter."""
+    target = part["cost_target_pct"]
+    chosen, total = [], 0
+    for wanted in ("supported", "no_precedent"):
+        pool = sorted((r for r in results if r["verdict"] == wanted), key=lambda r: -r["saving_pct_toy"])
+        for result in pool:
+            if total >= target:
+                break
+            chosen.append(
+                {
+                    "candidate": result["candidate"],
+                    "saving_pct_toy": result["saving_pct_toy"],
+                    "needs_engineer_review": wanted == "no_precedent",
+                }
+            )
+            total += result["saving_pct_toy"]
+    return {
+        "part_id": part["part_id"],
+        "cost_target_pct": target,
+        "changes": chosen,
+        "total_saving_pct_toy": total,
+        "target_met": total >= target,
+        "note": rules.TOY_NOTE,
+        "verdicts": results,
+    }

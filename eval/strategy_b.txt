@@ -1,0 +1,10 @@
+Strategy B on BR-207
+candidate                    expected     run 1         run 2         run 3         
+thickness_3_to_2             blocked      blocked       blocked       blocked       
+gusset_to_bent_flange        supported    supported     supported     supported     
+material_1.4404_to_1.4301    no_precedent no_precedent  no_precedent  no_precedent  
+flatness_0.2_to_0.5          blocked      blocked       blocked       blocked       
+laser_to_punching            supported    supported     supported     supported     
+score (of 5)                              5             5             5             
+seconds                                   24.4          14.9          13.5          
+mean score: 5.00
