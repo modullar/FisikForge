@@ -3,6 +3,8 @@ import argparse
 import sys
 
 import memory
+import parts
+import rules
 
 SOURCES = {"ecr": "data/ecr_log.md", "supplier": "data/supplier_feedback.md"}
 MAX_QUESTION = 500
@@ -30,6 +32,21 @@ def cmd_ask(args):
         print(f"[dataset: {result['dataset']}] {result['text']}\n")
 
 
+def cmd_propose(args):
+    part = parts.load_part(args.part_id)
+    target = part["cost_target_pct"]
+    print(f"{part['part_id']}: {parts.summary(part)}")
+    print(f"Cost target: minus {target}%. {rules.TOY_NOTE}")
+    if args.no_memory:
+        chosen, total = rules.pick(rules.by_saving(rules.candidates_for(part)), target)
+        print("\nProposal WITHOUT memory (ranked by toy saving only):")
+        for candidate in chosen:
+            print(f"  {candidate.id}: minus {candidate.saving_pct}% (toy)")
+        print(f"Total: minus {total}% (toy), target {'met' if total >= target else 'NOT met'}")
+        return
+    raise memory.AppError("Proposal with memory is not built yet. Use --no-memory.")
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="app.py", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -37,6 +54,10 @@ def build_parser():
     ask = sub.add_parser("ask", help="ask the memory a question")
     ask.add_argument("question", nargs="+")
     ask.set_defaults(func=cmd_ask)
+    propose = sub.add_parser("propose", help="propose design changes for a part")
+    propose.add_argument("part_id")
+    propose.add_argument("--no-memory", action="store_true", help="baseline without Cognee")
+    propose.set_defaults(func=cmd_propose)
     return parser
 
 
