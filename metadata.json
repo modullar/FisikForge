@@ -1,0 +1,46 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01M9XX6F0AB0HHBNY1CW83Y5XF",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "app.py",
+    "data/ecr_log.md",
+    "data/supplier_feedback.md",
+    "memory.py",
+    "parts/BR-207.json",
+    "parts/BR-310.json",
+    "scripts/restart_proof.sh"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 6,
+    "cache_creation_tokens": 7846,
+    "cache_read_tokens": 262067,
+    "output_tokens": 5499,
+    "api_call_count": 3
+  },
+  "redaction": {
+    "replacements": 5,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 5,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
