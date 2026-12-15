@@ -13,6 +13,7 @@ os.environ.setdefault("SYSTEM_ROOT_DIRECTORY", str(ROOT / ".cognee_system"))
 os.environ.setdefault("DATA_ROOT_DIRECTORY", str(ROOT / ".cognee_data"))
 os.environ.setdefault("CACHING", "false")
 os.environ.setdefault("LOG_LEVEL", "CRITICAL")
+os.environ.setdefault("ONTOLOGY_FILE_PATH", str(ROOT / "ontology" / "design_memory.owl"))
 
 LOAD_TIMEOUT_S = 600
 RECALL_TIMEOUT_S = float(os.getenv("DM_RECALL_TIMEOUT", "90"))

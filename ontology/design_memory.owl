@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+         xmlns:owl="http://www.w3.org/2002/07/owl#"
+         xml:base="http://loopforgelab.example/design_memory">
+  <owl:Ontology rdf:about="http://loopforgelab.example/design_memory"/>
+  <owl:Class rdf:about="http://loopforgelab.example/design_memory#Part"><rdfs:label>Part</rdfs:label></owl:Class>
+  <owl:Class rdf:about="http://loopforgelab.example/design_memory#Feature"><rdfs:label>Feature</rdfs:label></owl:Class>
+  <owl:Class rdf:about="http://loopforgelab.example/design_memory#Material"><rdfs:label>Material</rdfs:label></owl:Class>
+  <owl:Class rdf:about="http://loopforgelab.example/design_memory#Process"><rdfs:label>Process</rdfs:label></owl:Class>
+  <owl:Class rdf:about="http://loopforgelab.example/design_memory#Supplier"><rdfs:label>Supplier</rdfs:label></owl:Class>
+  <owl:Class rdf:about="http://loopforgelab.example/design_memory#Requirement"><rdfs:label>Requirement</rdfs:label></owl:Class>
+  <owl:Class rdf:about="http://loopforgelab.example/design_memory#DesignChange"><rdfs:label>DesignChange</rdfs:label></owl:Class>
+  <owl:Class rdf:about="http://loopforgelab.example/design_memory#Decision"><rdfs:label>Decision</rdfs:label></owl:Class>
+  <owl:Class rdf:about="http://loopforgelab.example/design_memory#Reason"><rdfs:label>Reason</rdfs:label></owl:Class>
+  <owl:ObjectProperty rdf:about="http://loopforgelab.example/design_memory#hasFeature"><rdfs:domain rdf:resource="http://loopforgelab.example/design_memory#Part"/><rdfs:range rdf:resource="http://loopforgelab.example/design_memory#Feature"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://loopforgelab.example/design_memory#madeOf"><rdfs:domain rdf:resource="http://loopforgelab.example/design_memory#Part"/><rdfs:range rdf:resource="http://loopforgelab.example/design_memory#Material"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://loopforgelab.example/design_memory#appliesTo"><rdfs:domain rdf:resource="http://loopforgelab.example/design_memory#DesignChange"/><rdfs:range rdf:resource="http://loopforgelab.example/design_memory#Part"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://loopforgelab.example/design_memory#hasDecision"><rdfs:domain rdf:resource="http://loopforgelab.example/design_memory#DesignChange"/><rdfs:range rdf:resource="http://loopforgelab.example/design_memory#Decision"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://loopforgelab.example/design_memory#rejectedBecause"><rdfs:domain rdf:resource="http://loopforgelab.example/design_memory#DesignChange"/><rdfs:range rdf:resource="http://loopforgelab.example/design_memory#Reason"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://loopforgelab.example/design_memory#violates"><rdfs:domain rdf:resource="http://loopforgelab.example/design_memory#DesignChange"/><rdfs:range rdf:resource="http://loopforgelab.example/design_memory#Requirement"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://loopforgelab.example/design_memory#limitedBy"><rdfs:domain rdf:resource="http://loopforgelab.example/design_memory#Process"/><rdfs:range rdf:resource="http://loopforgelab.example/design_memory#Requirement"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://loopforgelab.example/design_memory#quotedBy"><rdfs:domain rdf:resource="http://loopforgelab.example/design_memory#Part"/><rdfs:range rdf:resource="http://loopforgelab.example/design_memory#Supplier"/></owl:ObjectProperty>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#BR-114"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Part"/><rdfs:label>BR-114</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#BR-207"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Part"/><rdfs:label>BR-207</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#BR-310"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Part"/><rdfs:label>BR-310</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#wall_bracket"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Part"/><rdfs:label>wall bracket</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#welded_gusset"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Feature"/><rdfs:label>welded gusset</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#bent_flange"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Feature"/><rdfs:label>bent flange</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#mounting_face"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Feature"/><rdfs:label>mounting face</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#hole_pattern"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Feature"/><rdfs:label>hole pattern</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#gusset_weld"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Feature"/><rdfs:label>gusset weld</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#stainless_1.4404"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Material"/><rdfs:label>stainless 1.4404</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#stainless_1.4301"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Material"/><rdfs:label>stainless 1.4301</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#laser_cutting"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Process"/><rdfs:label>laser cutting</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#punching"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Process"/><rdfs:label>punching</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#welding"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Process"/><rdfs:label>welding</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#bending"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Process"/><rdfs:label>bending</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#press_brake"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Process"/><rdfs:label>press brake</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#Acme_Sheet_Metal"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Supplier"/><rdfs:label>Acme Sheet Metal</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#mounting_face_flatness"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Requirement"/><rdfs:label>mounting face flatness</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#flange_length"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Requirement"/><rdfs:label>flange length</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#bend_radius"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Requirement"/><rdfs:label>bend radius</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#washdown_test"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Requirement"/><rdfs:label>washdown test</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#ECR-0412"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#DesignChange"/><rdfs:label>ECR-0412</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#ECR-0431"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#DesignChange"/><rdfs:label>ECR-0431</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#ECR-0447"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#DesignChange"/><rdfs:label>ECR-0447</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#ECR-0460"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#DesignChange"/><rdfs:label>ECR-0460</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#accepted"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Decision"/><rdfs:label>accepted</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#rejected"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Decision"/><rdfs:label>rejected</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#weld_distortion"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Reason"/><rdfs:label>weld distortion</rdfs:label></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://loopforgelab.example/design_memory#seal_leak"><rdf:type rdf:resource="http://loopforgelab.example/design_memory#Reason"/><rdfs:label>seal leak</rdfs:label></owl:NamedIndividual>
+</rdf:RDF>

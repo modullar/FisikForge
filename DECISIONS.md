@@ -17,3 +17,10 @@ Eval: `eval_recall.py`, five expected verdicts for BR-207, three runs each, data
 **What this eval does not show:** the sample memory is two short documents, so either strategy recalls
 nearly all of it. The tie says nothing about which would be more accurate on a large change log.
 Re-run the eval with `--strategy b` when the memory grows. Full tables: `eval/strategy_a.txt`, `eval/strategy_b.txt`.
+
+## Ontology grounding (step 10): kept
+
+After rebuilding the datasets with `ontology/design_memory.owl`, strategy A still scored 5/5 on three runs
+(28.6, 5.5 and 6.2 s), and graph nodes carry ontology classes (`scripts/check_ontology.py`: 8 of 20 nodes in
+`ecr`, 10 of 33 in `supplier`). `eval/strategy_a.txt` now holds that rerun; the numbers in the table above are
+from the step 4 commit. The eval shows no accuracy gain from the ontology, only no loss.
