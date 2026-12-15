@@ -24,3 +24,13 @@ After rebuilding the datasets with `ontology/design_memory.owl`, strategy A stil
 (28.6, 5.5 and 6.2 s), and graph nodes carry ontology classes (`scripts/check_ontology.py`: 8 of 20 nodes in
 `ecr`, 10 of 33 in `supplier`). `eval/strategy_a.txt` now holds that rerun; the numbers in the table above are
 from the step 4 commit. The eval shows no accuracy gain from the ontology, only no loss.
+
+## Step 12, improve from rated answers: tried and reverted
+
+Thumbs up and down called `cognee.session.add_feedback` and `cognee.improve` on the rated session.
+It ran and moved graph `feedback_weight` values, but `improve` always runs `persist_session_qa`, which
+writes the rated Q&A (liked or not) into the rated dataset. After ratings, the BR-207 eval fell from 5/5
+to 4/5 on all three runs: the flatness rejection (ECR-0447) came back as `no_precedent`
+(`eval/step12_after_ratings.txt`). We did not isolate whether the written-back Q&A or the ranking weights
+caused it. The code was reverted; engineer feedback (step 5) stays the learning loop. After rebuilding
+memory the eval was 5/5 again.
