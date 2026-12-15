@@ -23,3 +23,4 @@ def test_demo_hides_writes_after_sign_in(monkeypatch):
     assert not at.selectbox
     at.text_input[0].input("test-only-value").run()
     assert [b.label for b in at.button] == ["Propose"]
+    assert len(at.get("plotly_chart")) == 1  # the part is shown before anything is proposed

@@ -146,6 +146,11 @@ def main():
         show_error(error)
         return
     st.text(f"{parts.summary(part)}. Cost target: minus {part['cost_target_pct']}%.")
+    st.plotly_chart(geometry.figure(geometry.build(part)), key="current-part")
+    st.caption(
+        "The current part, drag to rotate. Schematic, not CAD: width, height and hole positions "
+        "are invented. Orange: weld."
+    )
     use_memory = st.toggle("Memory on (Cognee)", value=True)
 
     if not use_memory:
