@@ -79,8 +79,11 @@ def remember(text, dataset):
     run(cognee.remember(text, dataset_name=dataset, self_improvement=False), LOAD_TIMEOUT_S)
 
 
-def recall(query, names=None, top_k=5):
-    """Return [{'dataset', 'text'}] for the datasets in names that exist."""
+def recall(query, names=None, top_k=5, context_only=False):
+    """Return [{'dataset', 'text'}] for the datasets in names that exist.
+
+    context_only returns the recalled graph context instead of a written answer.
+    """
     cognee = _cognee()
     present = datasets()
     wanted = present if names is None else [n for n in names if n in present]
@@ -88,13 +91,19 @@ def recall(query, names=None, top_k=5):
         raise MemoryNotLoaded("Memory is not loaded yet. Run: python app.py load")
     from cognee import SearchType
 
+    entries = run(
+        cognee.recall(
+            query,
+            query_type=SearchType.GRAPH_COMPLETION,
+            datasets=wanted,
+            top_k=top_k,
+            only_context=context_only,
+        ),
+        RECALL_TIMEOUT_S,
+    )
     results = []
-    for name in wanted:
-        entries = run(
-            cognee.recall(query, query_type=SearchType.GRAPH_COMPLETION, datasets=[name], top_k=top_k),
-            RECALL_TIMEOUT_S,
-        )
-        for entry in entries:
-            text = getattr(entry, "text", None) or getattr(entry, "content", None) or str(entry)
-            results.append({"dataset": name, "text": str(text)})
+    for entry in entries:
+        text = getattr(entry, "text", None) or getattr(entry, "content", None) or str(entry)
+        name = getattr(entry, "dataset_name", None) or (wanted[0] if len(wanted) == 1 else "unknown")
+        results.append({"dataset": name, "text": str(text)})
     return results
