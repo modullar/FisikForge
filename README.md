@@ -4,6 +4,10 @@ A design-for-cost agent for sheet-metal parts. It remembers why past design chan
 rejected (Cognee is the memory) and uses that when it proposes changes on a new part.
 All data in this repo is invented sample data.
 
+**Live demo:** https://design-memory-production.up.railway.app (password from the team). It is a restricted
+build: feedback and change requests are turned off, and memory is rebuilt at each restart.
+It runs from the `Dockerfile` with `LLM_API_KEY` and `DM_PASSWORD` set as server variables.
+
 ## Setup
 
 Python 3.10 or newer (built with 3.12).
@@ -39,6 +43,7 @@ Run with `.venv/bin/python`.
 | `scripts/check_ontology.py` | lists graph nodes grounded in the ontology |
 | `scripts/demo.sh` | the demo, see [DEMO.md](DEMO.md) |
 | `.venv/bin/streamlit run ui.py` | web page on localhost |
+| web page, "3D view of the change" | schematic before and after bracket, not CAD |
 | `.venv/bin/pytest -q` | tests, no network needed |
 
 Change ids: `thickness_3_to_2`, `gusset_to_bent_flange`, `material_1.4404_to_1.4301`, `flatness_0.2_to_0.5`, `laser_to_punching`.
