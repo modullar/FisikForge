@@ -107,3 +107,18 @@ def recall(query, names=None, top_k=5, context_only=False):
         name = getattr(entry, "dataset_name", None) or (wanted[0] if len(wanted) == 1 else "unknown")
         results.append({"dataset": name, "text": str(text)})
     return results
+
+
+def graph_html(query, dataset):
+    """Cognee's own graph export: the neighbourhood of the graph that matches the query."""
+    cognee = _cognee()
+    if dataset not in datasets():
+        raise MemoryNotLoaded(f"Dataset '{dataset}' is not loaded.")
+    path = ROOT / "out" / "graph.html"
+    path.parent.mkdir(exist_ok=True)
+    return run(
+        cognee.visualize_graph(
+            str(path), dataset=dataset, query=query, max_nodes=80, include_session_events=False
+        ),
+        RECALL_TIMEOUT_S,
+    )

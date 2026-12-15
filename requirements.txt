@@ -2,3 +2,4 @@ cognee==1.6.13
 openai==3.69.1
 pytest==9.2.0
 python-dotenv==1.2.4
+streamlit==1.68.0
