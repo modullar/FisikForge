@@ -27,6 +27,12 @@ def cmd_load(args):
         memory.forget(name)
         memory.remember((memory.ROOT / path).read_text(encoding="utf-8"), name)
         print(f"loaded {path} into dataset '{name}'")
+    checkpoints = sorted((memory.ROOT / "data").glob("checkpoint_*.md"))
+    if checkpoints:
+        memory.forget("checkpoints")
+    for path in checkpoints:
+        memory.remember(path.read_text(encoding="utf-8"), "checkpoints")
+        print(f"loaded {path.relative_to(memory.ROOT)} into dataset 'checkpoints'")
 
 
 def cmd_ask(args):
