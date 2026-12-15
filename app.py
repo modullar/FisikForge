@@ -3,6 +3,7 @@ import argparse
 import json
 import sys
 
+import ecr
 import feedback
 import memory
 import parts
@@ -47,6 +48,8 @@ def cmd_propose(args):
     print(f"{part['part_id']}: {parts.summary(part)}")
     print(f"Cost target: minus {target}%. {rules.TOY_NOTE}")
     if args.no_memory:
+        if args.open_ecr:
+            raise memory.AppError("--open-ecr needs a proposal with memory.")
         chosen, total = rules.pick(rules.by_saving(rules.candidates_for(part)), target)
         print("\nProposal WITHOUT memory (ranked by toy saving only):")
         for candidate in chosen:
@@ -57,6 +60,8 @@ def cmd_propose(args):
     print_proposal(proposal)
     path = save_proposal(proposal)
     print(f"\nSaved {path.relative_to(memory.ROOT)}")
+    if args.open_ecr:
+        print(ecr.open_change_request(proposal))
 
 
 def print_proposal(proposal):
@@ -109,6 +114,7 @@ def build_parser():
     propose.add_argument("part_id")
     propose.add_argument("--no-memory", action="store_true", help="baseline without Cognee")
     propose.add_argument("--strategy", choices=["a", "b"], default=proposer.DEFAULT_STRATEGY)
+    propose.add_argument("--open-ecr", action="store_true", help="open a draft change request on GitHub")
     propose.set_defaults(func=cmd_propose)
     fb = sub.add_parser("feedback", help="store an engineer decision in memory")
     fb.add_argument("part_id")
