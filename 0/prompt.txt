@@ -1,0 +1,9 @@
+ok, now do I have a working link for the product ?
+
+---
+
+yes i need a link with the my llm key go ahead and deploy it as a working demo
+
+---
+
+and give me a link to test it locally
