@@ -39,6 +39,11 @@ def proposal_view(part, proposal):
                 st.caption(f"dataset: {snippet['dataset']}")
                 st.text(snippet["text"])
 
+    if proposal.get("reviewer_notes"):
+        st.subheader("Reviewer notes recalled from memory")
+        for note in proposal["reviewer_notes"]:
+            st.text(note)
+
     st.subheader("Proposal")
     for change in proposal["changes"]:
         review = " (needs engineer review)" if change["needs_engineer_review"] else ""
@@ -105,7 +110,7 @@ def main():
     if st.button("Propose", type="primary"):
         try:
             with st.spinner("Recalling from memory..."):
-                proposal = proposer.build_proposal(part, proposer.assess(part))
+                proposal = app.make_proposal(part)
             app.save_proposal(proposal)
             st.session_state["answer"] = proposal
         except Exception as error:

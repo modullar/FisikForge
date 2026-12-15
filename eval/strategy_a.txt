@@ -6,5 +6,5 @@ material_1.4404_to_1.4301    no_precedent no_precedent  no_precedent  no_precede
 flatness_0.2_to_0.5          blocked      blocked       blocked       blocked       
 laser_to_punching            supported    supported     supported     supported     
 score (of 5)                              5             5             5             
-seconds                                   28.6          5.5           6.2           
+seconds                                   14.1          5.7           5.0           
 mean score: 5.00

@@ -8,10 +8,13 @@ import feedback
 import memory
 import parts
 import proposer
+import reviewer
 import rules
+import tenancy
 
 SOURCES = {"ecr": "data/ecr_log.md", "supplier": "data/supplier_feedback.md"}
 MAX_QUESTION = 500
+ASK_DATASETS = (*proposer.PROPOSER_DATASETS, "checkpoints")
 
 
 def clean_text(value, label, limit=MAX_QUESTION):
@@ -24,21 +27,23 @@ def clean_text(value, label, limit=MAX_QUESTION):
 
 
 def cmd_load(args):
-    for name, path in SOURCES.items():
+    for base, path in SOURCES.items():
+        name = tenancy.dataset(base, args.tenant)
         memory.forget(name)
         memory.remember((memory.ROOT / path).read_text(encoding="utf-8"), name)
         print(f"loaded {path} into dataset '{name}'")
     checkpoints = sorted((memory.ROOT / "data").glob("checkpoint_*.md"))
+    checkpoint_set = tenancy.dataset("checkpoints", args.tenant)
     if checkpoints:
-        memory.forget("checkpoints")
+        memory.forget(checkpoint_set)
     for path in checkpoints:
-        memory.remember(path.read_text(encoding="utf-8"), "checkpoints")
-        print(f"loaded {path.relative_to(memory.ROOT)} into dataset 'checkpoints'")
+        memory.remember(path.read_text(encoding="utf-8"), checkpoint_set)
+        print(f"loaded {path.relative_to(memory.ROOT)} into dataset '{checkpoint_set}'")
 
 
 def cmd_ask(args):
     question = clean_text(" ".join(args.question), "Question")
-    for result in memory.recall(question):
+    for result in memory.recall(question, tenancy.datasets(ASK_DATASETS, args.tenant)):
         print(f"[dataset: {result['dataset']}] {result['text']}\n")
 
 
@@ -56,12 +61,18 @@ def cmd_propose(args):
             print(f"  {candidate.id}: minus {candidate.saving_pct}% (toy)")
         print(f"Total: minus {total}% (toy), target {'met' if total >= target else 'NOT met'}")
         return
-    proposal = proposer.build_proposal(part, proposer.assess(part, strategy=args.strategy))
+    proposal = make_proposal(part, args.strategy, args.tenant)
     print_proposal(proposal)
-    path = save_proposal(proposal)
+    path = save_proposal(proposal, args.tenant)
     print(f"\nSaved {path.relative_to(memory.ROOT)}")
     if args.open_ecr:
         print(ecr.open_change_request(proposal))
+
+
+def make_proposal(part, strategy=proposer.DEFAULT_STRATEGY, tenant=tenancy.DEFAULT):
+    notes = []
+    results = proposer.assess(part, strategy=strategy, tenant=tenant, notes=notes)
+    return {**proposer.build_proposal(part, results), "reviewer_notes": notes}
 
 
 def print_proposal(proposal):
@@ -72,6 +83,10 @@ def print_proposal(proposal):
         print(f"    sources: {', '.join(r['sources']) or 'none'}")
         for snippet in r["snippets"]:
             print(f"    recalled [{snippet['dataset']}]: {snippet['text']}")
+    if proposal.get("reviewer_notes"):
+        print("\nReviewer notes recalled from memory:")
+        for note in proposal["reviewer_notes"]:
+            print(f"  {note}")
     print("\nProposal:")
     for change in proposal["changes"]:
         review = "  (needs engineer review)" if change["needs_engineer_review"] else ""
@@ -82,29 +97,39 @@ def print_proposal(proposal):
     print(f"Total: minus {proposal['total_saving_pct_toy']}% (toy), target {met}")
 
 
-def proposal_path(part_id):
-    return memory.ROOT / "out" / f"proposal_{part_id}.json"
+def proposal_path(part_id, tenant=tenancy.DEFAULT):
+    return memory.ROOT / "out" / tenancy.dataset(f"proposal_{part_id}.json", tenant)
 
 
-def save_proposal(proposal):
-    path = proposal_path(proposal["part_id"])
+def save_proposal(proposal, tenant=tenancy.DEFAULT):
+    path = proposal_path(proposal["part_id"], tenant)
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(proposal, indent=2), encoding="utf-8")
     return path
 
 
 def cmd_feedback(args):
-    note = feedback.add(args.part_id, args.change, args.decision, " ".join(args.reason))
-    print(f"remembered in dataset '{feedback.DATASET}':\n{note}")
+    name = tenancy.dataset(feedback.DATASET, args.tenant)
+    note = feedback.add(args.part_id, args.change, args.decision, " ".join(args.reason), name)
+    print(f"remembered in dataset '{name}':\n{note}")
 
 
 def cmd_reset_feedback(args):
-    removed = feedback.reset()
+    removed = feedback.reset(tenancy.dataset(feedback.DATASET, args.tenant))
     print("feedback memory removed" if removed else "no feedback memory to remove")
+
+
+def cmd_review(args):
+    part_id = parts.load_part(args.part_id)["part_id"]
+    findings = reviewer.review(part_id, proposal_path(part_id, args.tenant), args.tenant)
+    for f in findings:
+        print(f"{f['candidate']}: {f['status'].upper()} - {f['note']}")
+    print(f"written to dataset '{tenancy.dataset(reviewer.DATASET, args.tenant)}'")
 
 
 def build_parser():
     parser = argparse.ArgumentParser(prog="app.py", description=__doc__)
+    parser.add_argument("--tenant", default=tenancy.DEFAULT, help="dataset-level scope (default: plain names)")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("load", help="load sample data into Cognee").set_defaults(func=cmd_load)
     ask = sub.add_parser("ask", help="ask the memory a question")
@@ -123,12 +148,16 @@ def build_parser():
     fb.add_argument("reason", nargs="+")
     fb.set_defaults(func=cmd_feedback)
     sub.add_parser("reset-feedback", help="forget all engineer feedback").set_defaults(func=cmd_reset_feedback)
+    review = sub.add_parser("review", help="reviewer agent checks the saved proposal")
+    review.add_argument("part_id")
+    review.set_defaults(func=cmd_review)
     return parser
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
     try:
+        tenancy.validate(args.tenant)
         args.func(args)
     except memory.AppError as error:
         print(f"Error: {error}", file=sys.stderr)

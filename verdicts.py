@@ -15,6 +15,7 @@ For each candidate change return one verdict:
 - blocked: the memory shows this change was rejected, or a stated requirement or limit forbids it, on a part whose relevant features match this part.
 - supported: the memory shows this change was accepted or recommended for a similar part, and any stated condition is met by this part.
 - no_precedent: the memory says nothing that decides this change. Related mentions of a material or feature are not a precedent.
+A "Reviewer note" only records a check against supplier limits. A FAIL there counts as a stated limit. PASS or UNKNOWN neither supports nor weakens a verdict: decide from the change decisions and supplier statements.
 Sources are the ids or documents in the memory that decide the verdict, for example "ECR-0000", "supplier email" or "engineer note". Use an empty list for no_precedent.
 Answer with JSON only:
 {"verdicts": [{"candidate": "<id>", "verdict": "blocked|supported|no_precedent", "reason": "<one or two sentences>", "sources": ["..."]}]}"""
@@ -61,7 +62,7 @@ def model_name():
     return name.removeprefix("openai/")
 
 
-def call_llm(user_prompt):
+def call_llm(user_prompt, system=SYSTEM):
     """Same provider and key as Cognee (OpenAI-compatible)."""
     from openai import OpenAI
 
@@ -74,7 +75,7 @@ def call_llm(user_prompt):
     )
     response = client.chat.completions.create(
         model=model_name(),
-        messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": user_prompt}],
+        messages=[{"role": "system", "content": system}, {"role": "user", "content": user_prompt}],
         response_format={"type": "json_object"},
     )
     return response.choices[0].message.content

@@ -1,8 +1,10 @@
 """Recall from memory, judge each candidate, build the proposal."""
 import re
 
+import memory
 import parts
 import rules
+import tenancy
 import verdicts
 
 PROPOSER_DATASETS = ("ecr", "supplier", "feedback", "reviews")
@@ -23,25 +25,51 @@ def candidate_query(candidate):
     )
 
 
-def assess(part, datasets=PROPOSER_DATASETS, strategy=DEFAULT_STRATEGY, recall=None, llm=verdicts.call_llm):
-    """Return one result per candidate: verdict, reason, sources, recalled snippets."""
-    if recall is None:
-        import memory
+def reviewer_notes(recalled, part_id):
+    """Reviewer lines for this part found in recalled memory."""
+    lines = [line for item in recalled if item["dataset"].endswith("reviews") for line in source_lines(item["text"])]
+    return list(dict.fromkeys(l for l in lines if l.startswith("Reviewer note") and f"Part {part_id}." in l))
 
-        recall = memory.recall
+
+def assess(part, datasets=None, strategy=DEFAULT_STRATEGY, tenant=tenancy.DEFAULT,
+           recall=None, llm=verdicts.call_llm, notes=None):
+    """Return one result per candidate: verdict, reason, sources, recalled snippets.
+
+    Reviewer notes found in memory are appended to `notes` if given.
+    """
+    recall = recall or memory.recall
+    if datasets is None:
+        datasets = tenancy.datasets(PROPOSER_DATASETS, tenant)
+
+    def remembered(query):
+        try:
+            found = recall(query, list(datasets), context_only=True)
+        except memory.MemoryNotLoaded:
+            if tenant == tenancy.DEFAULT:
+                raise
+            return []  # another tenant with nothing stored has no precedents
+        if notes is not None:
+            notes.extend(n for n in reviewer_notes(found, part["part_id"]) if n not in notes)
+        return found
+
+    def judge(chosen, recalled):
+        if recalled:
+            return verdicts.judge(summary, chosen, recalled, llm)
+        return {c.id: {"candidate": c.id, "verdict": "no_precedent",
+                       "reason": "No memory for this tenant.", "sources": []} for c in chosen}
+
     if strategy not in ("a", "b"):
         raise ValueError(f"unknown strategy {strategy}")
     candidates = rules.candidates_for(part)
     summary = parts.summary(part)
-    names = list(datasets)
     if strategy == "a":
-        recalled = recall(broad_query(part), names, context_only=True)
-        judged = verdicts.judge(summary, candidates, recalled, llm)
+        recalled = remembered(broad_query(part))
+        judged = judge(candidates, recalled)
         return [_result(c, judged[c.id], recalled) for c in candidates]
     results = []
     for candidate in candidates:
-        recalled = recall(candidate_query(candidate), names, context_only=True)
-        judged = verdicts.judge(summary, [candidate], recalled, llm)
+        recalled = remembered(candidate_query(candidate))
+        judged = judge([candidate], recalled)
         results.append(_result(candidate, judged[candidate.id], recalled))
     return results
 
