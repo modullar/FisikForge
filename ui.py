@@ -7,6 +7,7 @@ import streamlit as st
 import app
 import ecr
 import feedback
+import geometry
 import memory
 import parts
 import proposer
@@ -41,6 +42,23 @@ def signed_in():
     if given:
         st.error("Wrong password.")
     return False
+
+
+def model_view(part, change_ids, after_title, key):
+    """Current part next to the changed one. Drag to rotate."""
+    st.subheader("3D view of the change")
+    st.caption(
+        "Schematic, not CAD: width, height and hole positions are invented. "
+        "Green: changed. Orange: weld. Grey: unchanged."
+    )
+    before, after = st.columns(2)
+    before.text("Current part")
+    before.plotly_chart(geometry.figure(geometry.build(part)), key=f"{key}-before")
+    after.text(after_title)
+    after.plotly_chart(geometry.figure(geometry.build(part, change_ids)), key=f"{key}-after")
+    unseen = [i for i in change_ids if i not in ("thickness_3_to_2", "gusset_to_bent_flange")]
+    if unseen:
+        st.caption(f"No visible shape change: {', '.join(unseen)}.")
 
 
 def proposal_view(part, proposal):
@@ -78,6 +96,7 @@ def proposal_view(part, proposal):
         st.text(f"{change['candidate']}: minus {change['saving_pct_toy']}% (toy){review}")
     met = "met" if proposal["target_met"] else "NOT met"
     st.text(f"Total: minus {proposal['total_saving_pct_toy']}% (toy), target {met}")
+    model_view(part, [c["candidate"] for c in proposal["changes"]], "With the proposed changes", "memory")
 
     if not demo_mode() and st.button("Open change request"):
         try:
@@ -135,6 +154,7 @@ def main():
         for candidate in chosen:
             st.text(f"{candidate.id}: minus {candidate.saving_pct}% (toy)")
         st.warning(f"Total: minus {total}% (toy). Past decisions were not checked.")
+        model_view(part, [c.id for c in chosen], "Without memory (not checked)", "baseline")
         return
 
     if st.button("Propose", type="primary"):
