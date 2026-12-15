@@ -1,0 +1,59 @@
+"""Design Memory: design-for-cost agent for sheet-metal parts."""
+import argparse
+import sys
+
+import memory
+
+SOURCES = {"ecr": "data/ecr_log.md", "supplier": "data/supplier_feedback.md"}
+MAX_QUESTION = 500
+
+
+def clean_text(value, label, limit=MAX_QUESTION):
+    value = " ".join(value.split())
+    if not value:
+        raise memory.AppError(f"{label} must not be empty.")
+    if len(value) > limit:
+        raise memory.AppError(f"{label} is longer than {limit} characters.")
+    return value
+
+
+def cmd_load(args):
+    for name, path in SOURCES.items():
+        memory.forget(name)
+        memory.remember((memory.ROOT / path).read_text(encoding="utf-8"), name)
+        print(f"loaded {path} into dataset '{name}'")
+
+
+def cmd_ask(args):
+    question = clean_text(" ".join(args.question), "Question")
+    for result in memory.recall(question):
+        print(f"[dataset: {result['dataset']}] {result['text']}\n")
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(prog="app.py", description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("load", help="load sample data into Cognee").set_defaults(func=cmd_load)
+    ask = sub.add_parser("ask", help="ask the memory a question")
+    ask.add_argument("question", nargs="+")
+    ask.set_defaults(func=cmd_ask)
+    return parser
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    try:
+        args.func(args)
+    except memory.AppError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 130
+    except Exception as error:  # no raw tracebacks for the user
+        print(f"Error: {type(error).__name__}: {str(error)[:300]}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

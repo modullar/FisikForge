@@ -1,0 +1,14 @@
+{
+  "part_id": "BR-310",
+  "part_type": "wall bracket",
+  "thickness_mm": 3,
+  "material": "1.4404",
+  "construction": "welded gusset",
+  "flatness_mm": 0.2,
+  "zone": "washdown",
+  "holes": 4,
+  "hole_process": "laser cutting",
+  "flange_available_mm": 25,
+  "batch": 300,
+  "cost_target_pct": 10
+}

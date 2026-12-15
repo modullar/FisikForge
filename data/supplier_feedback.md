@@ -1,0 +1,3 @@
+# Supplier email (invented sample data)
+From: Acme Sheet Metal, quoting team. Date: 2026-04-09. Subject: RFQ bracket family WB, BR-114.
+We laser cut stainless up to 8 mm. Press brake: minimum flange length is 4 times sheet thickness, minimum inside bend radius equals sheet thickness. Welding 2 mm stainless brackets needs a clamping fixture and still distorts. For flatness under 0.3 mm we recommend 3 mm sheet or a bent design without welds. Punching is cheaper than laser from about 200 pieces per batch. Quote for BR-114 at 500 pieces: welded gusset version 14.80 EUR per part, bent flange version 13.15 EUR per part.
