@@ -4,9 +4,9 @@ A design-for-cost agent for sheet-metal parts. It remembers why past design chan
 rejected (Cognee is the memory) and uses that when it proposes changes on a new part.
 All data in this repo is invented sample data.
 
-**Live demo:** https://design-memory-production.up.railway.app (password from the team). It is a restricted
+**Live demo:** https://design-memory-production.up.railway.app (open to everyone, no password). It is a restricted
 build: feedback and change requests are turned off, and memory is rebuilt at each restart.
-It runs from the `Dockerfile` with `LLM_API_KEY` and `DM_PASSWORD` set as server variables.
+It runs from the `Dockerfile` with `LLM_API_KEY` set as a server variable. Each part's proposal is reused for an hour.
 
 ## Setup
 

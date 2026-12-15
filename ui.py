@@ -1,5 +1,4 @@
 """Streamlit page over the same functions as the CLI. Run: streamlit run ui.py"""
-import hmac
 import os
 
 import streamlit as st
@@ -20,28 +19,23 @@ def show_error(error):
 
 
 def demo_mode():
-    """Public deployment: password needed, nothing that writes to memory or GitHub."""
+    """Public deployment: open to anyone, nothing that writes to memory or GitHub."""
     return os.getenv("DM_DEMO", "") == "1"
 
 
-def password_ok(given, expected):
-    return bool(expected) and hmac.compare_digest(given.encode(), expected.encode())
+@st.cache_data(ttl=3600, show_spinner=False)
+def shared_proposal(part_id):
+    """Public demo: visitors share one answer per part, which bounds the LLM cost."""
+    return app.make_proposal(parts.load_part(part_id))
 
 
-def signed_in():
-    if not demo_mode() or st.session_state.get("signed_in"):
-        return True
-    expected = os.getenv("DM_PASSWORD", "")
-    if not expected:
-        st.error("This demo is not configured yet: DM_PASSWORD is not set.")
-        return False
-    given = st.text_input("Demo password", type="password")
-    if password_ok(given, expected):
-        st.session_state["signed_in"] = True
-        st.rerun()
-    if given:
-        st.error("Wrong password.")
-    return False
+def make_proposal(part):
+    if not demo_mode():
+        return app.make_proposal(part)  # feedback can change the answer, so never reuse it
+    proposal = shared_proposal(part["part_id"])
+    if any(r["verdict"] == "unknown" for r in proposal["verdicts"]):
+        shared_proposal.clear()  # do not keep a failed verdict for an hour
+    return proposal
 
 
 def model_view(part, change_ids, after_title, key):
@@ -138,8 +132,6 @@ def main():
     st.set_page_config(page_title="Design Memory", layout="wide")
     st.title("Design Memory")
     st.caption(f"Design-for-cost agent for sheet-metal parts. {rules.TOY_NOTE}")
-    if not signed_in():
-        return
     try:
         part = parts.load_part(st.selectbox("Part", parts.list_parts()))
     except Exception as error:
@@ -165,7 +157,7 @@ def main():
     if st.button("Propose", type="primary"):
         try:
             with st.spinner("Recalling from memory..."):
-                proposal = app.make_proposal(part)
+                proposal = make_proposal(part)
             app.save_proposal(proposal)
             st.session_state["answer"] = proposal
         except Exception as error:

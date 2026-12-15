@@ -2,7 +2,7 @@
 
 Track 7, Open Innovation.
 
-Live demo: https://design-memory-production.up.railway.app (password given to judges separately).
+Live demo: https://design-memory-production.up.railway.app (open, no password).
 The web page also shows a schematic 3D view of the bracket before and after the proposed change (`de20db9`).
 It is drawn from the part description, not from CAD.
 
