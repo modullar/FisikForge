@@ -171,6 +171,39 @@ def results_view(part, base):
     details(part, proposal)
 
 
+SUGGESTIONS = (
+    "Why was the 2 mm version of BR-114 rejected?",
+    "Can we relax the mounting face flatness?",
+    "What is the minimum flange length?",
+    "When is punching cheaper than laser cutting?",
+)
+
+
+@st.cache_data(ttl=3600, max_entries=100, show_spinner=False)
+def recall_answer(question, names):
+    return memory.recall(question, list(names))
+
+
+def ask_view():
+    st.subheader("Ask the memory")
+    st.caption("Try a suggestion or type your own question.")
+    for column, suggestion in zip(st.columns(len(SUGGESTIONS)), SUGGESTIONS):
+        if column.button(suggestion, key=f"suggest-{suggestion}"):
+            st.session_state["question"] = suggestion
+    question = st.text_input("Your question", key="question", max_chars=app.MAX_QUESTION)
+    if not question.strip():
+        return
+    names = ("ecr", "supplier") if demo_mode() else ("ecr", "supplier", "feedback")
+    try:
+        with st.spinner("Asking the memory..."):
+            answers = recall_answer(app.clean_text(question, "Question"), names)
+        for answer in answers:
+            st.caption(f"From dataset: {answer['dataset']}")
+            st.markdown(answer["text"].replace("$", "\\$"))
+    except Exception as error:
+        show_error(error)
+
+
 def main():
     st.set_page_config(page_title="Design Memory", layout="wide")
     st.title("Design Memory")
@@ -205,6 +238,7 @@ def main():
     if ready:
         results_view(part, answer)
 
+    ask_view()
     st.caption(rules.TOY_NOTE)
 
 
