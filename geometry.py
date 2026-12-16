@@ -52,7 +52,12 @@ def build(part, change_ids=()):
     ]
     if bent:
         lip = float(part["flange_available_mm"])
-        model.append(box(f"bent flange {lip:g} mm", CHANGED, (0, WIDTH), (DEPTH - thickness, DEPTH), (thickness, lip)))
+        # One flange folded up along each side edge of the shelf (two bends). Each runs back to the
+        # mounting face, so it braces the corner as the welded gusset did, with no weld.
+        side = [(thickness, thickness), (DEPTH, thickness), (thickness, thickness + lip)]
+        for label, x0 in (("left", 0.0), ("right", WIDTH - thickness)):
+            model.append(solid(f"bent flange {lip:g} mm {label}", CHANGED,
+                               [(x, y, z) for x in (x0, x0 + thickness) for y, z in side], PRISM_FACES))
     else:
         x0, x1 = WIDTH / 2 - thickness / 2, WIDTH / 2 + thickness / 2
         reach, rise = DEPTH * 0.8, HEIGHT * 0.6

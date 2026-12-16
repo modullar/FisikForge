@@ -126,6 +126,7 @@ def results_view(part, base):
     (st.success if proposal["target_met"] else st.warning)(message)
 
     blind, blind_total = rules.pick(rules.by_saving(rules.candidates_for(part)), target)
+    st.caption("Schematic, not CAD. The past records give no geometry, so the flange shape is an illustration.")
     before, after, without = st.columns(3)
     with before:
         st.markdown("**Today**")

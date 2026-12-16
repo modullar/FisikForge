@@ -14,7 +14,11 @@ def test_current_part_has_welded_gusset_and_holes():
 
 def test_bent_flange_replaces_gusset_and_welds():
     model = geometry.build(parts.load_part("BR-207"), ["gusset_to_bent_flange"])
-    assert "bent flange 25 mm" in names(model)
+    flanges = [s for s in model if s["name"].startswith("bent flange 25 mm")]
+    assert len(flanges) == 2
+    for flange in flanges:  # reaches the mounting face and the front edge, so it braces the corner
+        ys = [y for _, y, _ in flange["vertices"]]
+        assert min(ys) == 3 and max(ys) == geometry.DEPTH
     assert not any("weld" in n for n in names(model))
 
 
