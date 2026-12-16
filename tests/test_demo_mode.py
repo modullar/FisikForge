@@ -29,6 +29,8 @@ def test_accept_and_reject_each_change(monkeypatch):
     at.run()
     at.button(key="accept-gusset_to_bent_flange").click().run()
     assert any(s.value == "Accepted" for s in at.success)
+    assert len(at.get("plotly_chart")) == 3  # today, with memory, without
+    assert any("repeats a ruled-out change" in e.value for e in at.error)
     at.button(key="reject-laser_to_punching").click().run()  # no reason given
     assert at.warning and at.button(key="reject-laser_to_punching")
     at.text_input(key="why-laser_to_punching").input("tooling too expensive")

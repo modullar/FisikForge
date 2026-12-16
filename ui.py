@@ -125,13 +125,25 @@ def results_view(part, base):
     message = f"Saves {total}% (toy). Target {target}% {'met' if proposal['target_met'] else 'NOT met'}."
     (st.success if proposal["target_met"] else st.warning)(message)
 
-    before, after = st.columns(2)
+    blind, blind_total = rules.pick(rules.by_saving(rules.candidates_for(part)), target)
+    before, after, without = st.columns(3)
     with before:
-        st.text("Today")
+        st.markdown("**Today**")
         draw(part, key="before")
     with after:
-        st.text("Proposed (green = changed)")
+        st.markdown("**Proposed with Cognee memory**")
         draw(part, [c["candidate"] for c in proposal["changes"]], key="after")
+        for change in proposal["changes"]:
+            st.text(f"{NAMES[change['candidate']]}: {change['saving_pct_toy']}% (toy)")
+    with without:
+        st.markdown("**Proposed without Cognee**")
+        draw(part, [c.id for c in blind], key="blind")
+        for candidate in blind:
+            st.text(f"{NAMES[candidate.id]}: {candidate.saving_pct}% (toy)")
+        failed = {r["candidate"] for r in proposal["verdicts"] if r["verdict"] == "blocked"}
+        repeated = [NAMES[c.id] for c in blind if c.id in failed]
+        if repeated:
+            st.error(f"Looks like {blind_total}% (toy), but repeats a ruled-out change: {', '.join(repeated)}.")
 
     by_id = {r["candidate"]: r for r in proposal["verdicts"]}
     st.subheader("Your call: accept or reject each change")
@@ -160,7 +172,7 @@ def results_view(part, base):
 
 
 def main():
-    st.set_page_config(page_title="Design Memory")
+    st.set_page_config(page_title="Design Memory", layout="wide")
     st.title("Design Memory")
     st.write("Cheaper sheet-metal parts, without repeating changes that already failed.")
     if st.button("▶ Start demo (clears saved decisions)"):
@@ -193,11 +205,6 @@ def main():
     if ready:
         results_view(part, answer)
 
-    with st.expander("Compare: what you would get without memory"):
-        chosen, total = rules.pick(rules.by_saving(rules.candidates_for(part)), part["cost_target_pct"])
-        for candidate in chosen:
-            st.text(f"{NAMES[candidate.id]}: minus {candidate.saving_pct}% (toy)")
-        st.warning("Past decisions are not checked, so this can repeat a change that failed.")
     st.caption(rules.TOY_NOTE)
 
 
