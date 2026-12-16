@@ -28,3 +28,11 @@ def test_snippets_return_raw_source_lines():
                "__node_content_end__\nECR-0412 -- derived -- edge")
     found = proposer.snippets([{"dataset": "ecr", "text": context}], ["ECR-0412"])
     assert found == [{"dataset": "ecr", "text": "ECR-0412, 2026-03-04. Decision: REJECTED."}]
+
+
+def test_rejected_change_leaves_the_proposal():
+    part = parts.load_part("BR-207")
+    base = proposer.build_proposal(part, results(gusset_to_bent_flange="supported", laser_to_punching="supported"))
+    updated = proposer.apply_decisions(part, base, {"gusset_to_bent_flange": ("reject", "no press brake")})
+    assert [c["candidate"] for c in updated["changes"]] == ["laser_to_punching"]
+    assert base["total_saving_pct_toy"] == 15  # the shared proposal is not modified

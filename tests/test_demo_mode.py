@@ -2,6 +2,10 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+import parts
+import proposer
+import rules
+
 UI = str(Path(__file__).resolve().parent.parent / "ui.py")
 
 
@@ -9,5 +13,25 @@ def test_demo_is_open_and_offers_no_writes(monkeypatch):
     monkeypatch.setenv("DM_DEMO", "1")
     at = AppTest.from_file(UI, default_timeout=60).run()
     assert not at.text_input
-    assert [b.label for b in at.button] == ["Propose"]
+    assert [b.label for b in at.button] == ["2. Suggest cost savings"]
     assert len(at.get("plotly_chart")) == 1  # the part is shown before anything is proposed
+
+
+def test_accept_and_reject_each_change(monkeypatch):
+    monkeypatch.setenv("DM_DEMO", "1")
+    part = parts.load_part("BR-207")
+    results = [{"candidate": c.id, "saving_pct_toy": c.saving_pct, "reason": "r", "sources": [], "snippets": [],
+                "verdict": "supported" if c.id in ("gusset_to_bent_flange", "laser_to_punching") else "blocked"}
+               for c in rules.candidates_for(part)]
+    at = AppTest.from_file(UI, default_timeout=60)
+    at.session_state["answer"] = proposer.build_proposal(part, results)
+    at.run()
+    at.button(key="accept-gusset_to_bent_flange").click().run()
+    assert any(s.value == "Accepted" for s in at.success)
+    at.button(key="reject-laser_to_punching").click().run()  # no reason given
+    assert at.warning and at.button(key="reject-laser_to_punching")
+    at.text_input(key="why-laser_to_punching").input("tooling too expensive")
+    at.button(key="reject-laser_to_punching").click().run()
+    assert any("Saves 11%" in w.value for w in at.warning)
+    assert any("Rejected by you: tooling too expensive" in t.value for t in at.text)
+    assert not at.exception

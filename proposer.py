@@ -134,3 +134,14 @@ def build_proposal(part, results):
         "note": rules.TOY_NOTE,
         "verdicts": results,
     }
+
+
+def apply_decisions(part, proposal, decisions):
+    """A new proposal where the engineer's choices count. decisions: {change_id: (accept|reject, reason)}."""
+    results = [dict(r) for r in proposal["verdicts"]]
+    for result in results:
+        decision, reason = decisions.get(result["candidate"], (None, ""))
+        if decision == "reject":
+            result.update(verdict="blocked", reason=f"Rejected by you: {reason}", sources=["your decision"])
+    updated = build_proposal(part, results)
+    return {**proposal, **updated}

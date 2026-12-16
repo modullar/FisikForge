@@ -12,6 +12,14 @@ import parts
 import proposer
 import rules
 
+NAMES = {
+    "thickness_3_to_2": "Thinner sheet (3 mm to 2 mm)",
+    "gusset_to_bent_flange": "Bent flange instead of welded gusset",
+    "material_1.4404_to_1.4301": "Cheaper stainless (1.4301)",
+    "flatness_0.2_to_0.5": "Looser flatness (0.2 to 0.5 mm)",
+    "laser_to_punching": "Punch the holes instead of laser cutting",
+}
+
 
 def show_error(error):
     """A short message only, never a traceback."""
@@ -38,140 +46,144 @@ def make_proposal(part):
     return proposal
 
 
-def model_view(part, change_ids, after_title, key):
-    """Current part next to the changed one. Drag to rotate."""
-    st.subheader("3D view of the change")
-    st.caption(
-        "Schematic, not CAD: width, height and hole positions are invented. "
-        "Green: changed. Orange: weld. Grey: unchanged."
-    )
-    before, after = st.columns(2)
-    before.text("Current part")
-    before.plotly_chart(geometry.figure(geometry.build(part)), key=f"{key}-before")
-    after.text(after_title)
-    after.plotly_chart(geometry.figure(geometry.build(part, change_ids)), key=f"{key}-after")
-    unseen = [i for i in change_ids if i not in ("thickness_3_to_2", "gusset_to_bent_flange")]
-    if unseen:
-        st.caption(f"No visible shape change: {', '.join(unseen)}.")
+def draw(part, change_ids=(), key="part"):
+    st.plotly_chart(geometry.figure(geometry.build(part, change_ids)), key=key)
 
 
-def proposal_view(part, proposal):
-    st.subheader("Verdicts from memory")
-    st.dataframe(
-        [
-            {
-                "change": r["candidate"],
-                "saving % (toy)": r["saving_pct_toy"],
-                "verdict": r["verdict"],
-                "reason": r["reason"],
-                "sources": ", ".join(r["sources"]),
-            }
-            for r in proposal["verdicts"]
-        ],
-        hide_index=True,
-    )
-    for r in proposal["verdicts"]:
-        with st.expander(f"Recalled for {r['candidate']}: {r['verdict']}"):
-            st.text(r["reason"])
-            if not r["snippets"]:
-                st.caption("No recalled text backs a source for this verdict.")
+def decide(part, change_id, decision, reason, decisions):
+    """Record a choice. Locally it is also remembered in Cognee for the next part."""
+    reason = " ".join(reason.split()) or ("Accepted by engineer" if decision == "accept" else "")
+    if not reason:
+        st.warning("Say why you reject it, then press Reject again.")
+        return
+    if not demo_mode():
+        try:
+            with st.spinner("Saving to memory..."):
+                feedback.add(part["part_id"], change_id, decision, reason)
+        except Exception as error:
+            show_error(error)
+            return
+    decisions[change_id] = (decision, reason)
+    st.rerun()
+
+
+def review_card(part, change, result, decisions):
+    change_id = change["candidate"]
+    with st.container(border=True):
+        st.markdown(f"**{NAMES[change_id]}** · saves {change['saving_pct_toy']}% (toy)")
+        if change["needs_engineer_review"]:
+            st.caption("No past decision on this. Needs your review.")
+        st.text(result["reason"])
+        st.caption(f"Source: {', '.join(result['sources']) or 'none'}")
+        if decisions.get(change_id, ("",))[0] == "accept":
+            st.success("Accepted")
+            return
+        reason = st.text_input("Why? (needed to reject)", key=f"why-{change_id}", max_chars=feedback.MAX_REASON)
+        accept, reject, _ = st.columns([1, 1, 4])
+        if accept.button("✅ Accept", key=f"accept-{change_id}"):
+            decide(part, change_id, "accept", reason, decisions)
+        if reject.button("❌ Reject", key=f"reject-{change_id}"):
+            decide(part, change_id, "reject", reason, decisions)
+
+
+def details(part, proposal):
+    with st.expander("Details: what memory recalled"):
+        for r in proposal["verdicts"]:
+            st.markdown(f"**{NAMES[r['candidate']]}**: {r['verdict']}")
             for snippet in r["snippets"]:
                 st.caption(f"dataset: {snippet['dataset']}")
                 st.text(snippet["text"])
-
-    if proposal.get("reviewer_notes"):
-        st.subheader("Reviewer notes recalled from memory")
-        for note in proposal["reviewer_notes"]:
+        for note in proposal.get("reviewer_notes", []):
             st.text(note)
+        cited = sorted({s["dataset"] for r in proposal["verdicts"] for s in r["snippets"]})
+        if cited:
+            dataset = st.selectbox("Memory graph of dataset", cited)
+            if st.checkbox("Show graph"):
+                try:
+                    st.iframe(memory.graph_html(proposer.broad_query(part), dataset), height=600)
+                except Exception as error:
+                    show_error(error)
 
-    st.subheader("Proposal")
+
+def results_view(part, base):
+    decisions = st.session_state.setdefault(f"decisions-{part['part_id']}", {})
+    proposal = proposer.apply_decisions(part, base, decisions)
+    total, target = proposal["total_saving_pct_toy"], proposal["cost_target_pct"]
+    message = f"Saves {total}% (toy). Target {target}% {'met' if proposal['target_met'] else 'NOT met'}."
+    (st.success if proposal["target_met"] else st.warning)(message)
+
+    before, after = st.columns(2)
+    with before:
+        st.text("Today")
+        draw(part, key="before")
+    with after:
+        st.text("Proposed (green = changed)")
+        draw(part, [c["candidate"] for c in proposal["changes"]], key="after")
+
+    by_id = {r["candidate"]: r for r in proposal["verdicts"]}
+    st.subheader("Your call: accept or reject each change")
+    if demo_mode():
+        st.caption("Public demo: your choices apply to this visit only and are not saved to shared memory.")
+    else:
+        st.caption("Your choices are saved to memory and used on the next part.")
     for change in proposal["changes"]:
-        review = " (needs engineer review)" if change["needs_engineer_review"] else ""
-        st.text(f"{change['candidate']}: minus {change['saving_pct_toy']}% (toy){review}")
-    met = "met" if proposal["target_met"] else "NOT met"
-    st.text(f"Total: minus {proposal['total_saving_pct_toy']}% (toy), target {met}")
-    model_view(part, [c["candidate"] for c in proposal["changes"]], "With the proposed changes", "memory")
+        review_card(part, change, by_id[change["candidate"]], decisions)
 
+    ruled_out = [r for r in proposal["verdicts"] if r["verdict"] == "blocked"]
+    if ruled_out:
+        st.subheader("Ruled out")
+        for r in ruled_out:
+            st.text(f"✖ {NAMES[r['candidate']]}: {r['reason']}")
+
+    if decisions and st.button("Start over"):
+        decisions.clear()
+        st.rerun()
     if not demo_mode() and st.button("Open change request"):
         try:
             st.success(ecr.open_change_request(proposal))
         except Exception as error:
             show_error(error)
-
-
-def graph_view(part, proposal):
-    st.subheader("Memory graph behind this answer")
-    cited = sorted({s["dataset"] for r in proposal["verdicts"] for s in r["snippets"]})
-    if not cited:
-        st.caption("No dataset was cited.")
-        return
-    dataset = st.selectbox("Dataset", cited)
-    if st.checkbox("Show graph (Cognee graph export)"):
-        try:
-            st.iframe(memory.graph_html(proposer.broad_query(part), dataset), height=600)
-        except Exception as error:
-            show_error(error)
-
-
-def feedback_form(part):
-    st.subheader("Engineer feedback")
-    with st.form("feedback"):
-        change = st.selectbox("Change", list(rules.BY_ID))
-        decision = st.radio("Decision", list(feedback.DECISIONS), horizontal=True)
-        reason = st.text_input("Reason", max_chars=feedback.MAX_REASON)
-        if st.form_submit_button("Remember"):
-            try:
-                feedback.add(part["part_id"], change, decision, reason)
-                st.session_state.pop("answer", None)
-                st.success("Remembered. Propose again to see the effect.")
-            except Exception as error:
-                show_error(error)
+    details(part, proposal)
 
 
 def main():
-    st.set_page_config(page_title="Design Memory", layout="wide")
+    st.set_page_config(page_title="Design Memory")
     st.title("Design Memory")
-    st.caption(f"Design-for-cost agent for sheet-metal parts. {rules.TOY_NOTE}")
+    st.write("Cheaper sheet-metal parts, without repeating changes that already failed.")
     try:
-        part = parts.load_part(st.selectbox("Part", parts.list_parts()))
+        part = parts.load_part(st.selectbox("1. Pick a part", parts.list_parts()))
     except Exception as error:
         show_error(error)
         return
-    st.text(f"{parts.summary(part)}. Cost target: minus {part['cost_target_pct']}%.")
-    st.plotly_chart(geometry.figure(geometry.build(part)), key="current-part")
-    st.caption(
-        "The current part, drag to rotate. Schematic, not CAD: width, height and hole positions "
-        "are invented. Orange: weld."
-    )
-    use_memory = st.toggle("Memory on (Cognee)", value=True)
+    st.caption(f"{parts.summary(part)}. Cost target: minus {part['cost_target_pct']}%.")
 
-    if not use_memory:
-        chosen, total = rules.pick(rules.by_saving(rules.candidates_for(part)), part["cost_target_pct"])
-        st.subheader("Proposal WITHOUT memory")
-        for candidate in chosen:
-            st.text(f"{candidate.id}: minus {candidate.saving_pct}% (toy)")
-        st.warning(f"Total: minus {total}% (toy). Past decisions were not checked.")
-        model_view(part, [c.id for c in chosen], "Without memory (not checked)", "baseline")
-        return
+    answer = st.session_state.get("answer")
+    ready = answer is not None and answer["part_id"] == part["part_id"]
+    if not ready:
+        draw(part)
+        st.caption("Drag to rotate. Schematic, not CAD. Orange: weld.")
 
-    if st.button("Propose", type="primary"):
+    if st.button("2. Suggest cost savings", type="primary"):
         try:
-            with st.spinner("Recalling from memory..."):
+            with st.spinner("Checking past decisions..."):
                 proposal = make_proposal(part)
             app.save_proposal(proposal)
             st.session_state["answer"] = proposal
+            st.session_state[f"decisions-{part['part_id']}"] = {}
+            st.rerun()
         except Exception as error:
             st.session_state.pop("answer", None)
             show_error(error)
 
-    proposal = st.session_state.get("answer")
-    if proposal and proposal["part_id"] == part["part_id"]:
-        proposal_view(part, proposal)
-        graph_view(part, proposal)
-    if demo_mode():
-        st.caption("Public demo: invented sample data. Feedback and change requests are turned off.")
-    else:
-        feedback_form(part)
+    if ready:
+        results_view(part, answer)
+
+    with st.expander("Compare: what you would get without memory"):
+        chosen, total = rules.pick(rules.by_saving(rules.candidates_for(part)), part["cost_target_pct"])
+        for candidate in chosen:
+            st.text(f"{NAMES[candidate.id]}: minus {candidate.saving_pct}% (toy)")
+        st.warning("Past decisions are not checked, so this can repeat a change that failed.")
+    st.caption(rules.TOY_NOTE)
 
 
 main()
