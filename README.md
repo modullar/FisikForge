@@ -1,12 +1,44 @@
-# FisikForge: Design Memory
+# FisikForge, by LoopForgeLab
 
-A design-for-cost agent for sheet-metal parts. It remembers why past design changes were accepted or
-rejected (Cognee is the memory) and uses that when it proposes changes on a new part.
-All data in this repo is invented sample data.
+Track 7, Open Innovation
 
-**Live demo:** https://design-memory-production.up.railway.app (open to everyone, no password). It is a restricted
+Repo: https://github.com/modullar/FisikForge
+
+Demo: https://design-memory-production.up.railway.app (open to everyone, no password). It is a restricted
 build: feedback and change requests are turned off, and memory is rebuilt at each restart.
 It runs from the `Dockerfile` with `LLM_API_KEY` set as a server variable. Each part's proposal is reused for an hour.
+
+## Problem
+
+A design agent must decrease the cost of a machine part. It selects the design change with the largest saving. But engineers tested that design change before on a similar part, and they rejected it. The reason is in a change request or in an email from the supplier. The agent cannot see it, so it recommends the same design change again. This is a hypothesis from customer interviews by LoopForgeLab. We did not measure the lost time.
+
+## What FisikForge does
+
+The user gives a part and a cost target. The agent lists possible design changes. It searches its memory for each design change. It removes each design change that engineers rejected before. It recommends the other design changes and shows its sources. When the engineer rejects a recommendation and gives a reason, the agent stores the reason and uses it for the next part.
+
+## Data sources and Cognee datasets
+
+We invented all sample data.
+
+- `ecr`: `data/ecr_log.md`, four change requests for bracket BR-114
+- `supplier`: `data/supplier_feedback.md`, one supplier email with process limits and a quote
+- `feedback`: decisions that the engineer gives during use
+- `checkpoints`: `data/checkpoint_01M9XXG0MFW291JKEXXDRXRCEG.md`, our Entire decision checkpoint
+
+## How the agent uses memory at runtime
+
+The agent calls `cognee.recall` while it runs, one time for each part. Without memory, the agent recommends thinner steel for bracket BR-207. Engineers rejected thinner steel before on bracket BR-114, because the weld heat deformed the bracket. With memory, after a restart, the agent recommends a bent bracket with no weld. It cites change request ECR-0431 and the supplier quote. If you remove Cognee, the agent recommends the rejected design change again.
+
+## How we used Entire
+
+We built FisikForge with Claude Code in tracked sessions, with one commit for each step. Decision checkpoint: `01M9XXG0MFW291JKEXXDRXRCEG`. We tested two methods to search memory on the same five test cases. The first method (one search for each part) got 5 of 5 correct answers. The second method (one search for each design change) got 5 of 5. We kept the first method because it was faster and made fewer calls. To verify, run: `entire checkpoint explain 01M9XXG0MFW291JKEXXDRXRCEG`
+
+## Bonus criteria
+
+- The app explains its own development. Checkpoint `01M9XXG0MFW291JKEXXDRXRCEG` is in Cognee, and the app answers why it searches memory this way.
+- Memory that learns. Feedback from the engineer changes the next recommendation after a restart.
+- Agent actions. The agent opens a GitHub issue with the recommendation.
+- Visible memory. Each verdict shows the recalled text and its dataset.
 
 ## Setup
 
@@ -66,7 +98,7 @@ Tenants use **dataset-level scoping**: the default tenant uses plain dataset nam
 
 ## Limits
 
-- Cost deltas are toy values. The agent works on part descriptions, not CAD geometry.
+- The cost values are not real. The agent reads part descriptions and cannot read CAD geometry.
 - The sample memory is a few short documents and the eval covers one part (BR-207). It says nothing about
   accuracy on a real change log.
 - Verdicts come from an LLM and can be wrong. An engineer must approve every change.
