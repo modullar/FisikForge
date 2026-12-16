@@ -2,6 +2,7 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+import feedback
 import parts
 import proposer
 import rules
@@ -13,7 +14,7 @@ def test_demo_is_open_and_offers_no_writes(monkeypatch):
     monkeypatch.setenv("DM_DEMO", "1")
     at = AppTest.from_file(UI, default_timeout=60).run()
     assert not at.text_input
-    assert [b.label for b in at.button] == ["2. Suggest cost savings"]
+    assert [b.label for b in at.button] == ["▶ Start demo (clears saved decisions)", "2. Suggest cost savings"]
     assert len(at.get("plotly_chart")) == 1  # the part is shown before anything is proposed
 
 
@@ -35,3 +36,13 @@ def test_accept_and_reject_each_change(monkeypatch):
     assert any("Saves 11%" in w.value for w in at.warning)
     assert any("Rejected by you: tooling too expensive" in t.value for t in at.text)
     assert not at.exception
+
+
+def test_start_demo_forgets_saved_decisions(monkeypatch):
+    calls = []
+    monkeypatch.delenv("DM_DEMO", raising=False)
+    monkeypatch.setattr(feedback, "reset", lambda: calls.append(1))
+    at = AppTest.from_file(UI, default_timeout=60).run()
+    at.session_state["decisions-BR-207"] = {"laser_to_punching": ("reject", "x")}
+    at.button[0].click().run()
+    assert calls == [1] and "decisions-BR-207" not in at.session_state

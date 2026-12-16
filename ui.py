@@ -67,6 +67,19 @@ def decide(part, change_id, decision, reason, decisions):
     st.rerun()
 
 
+def start_demo():
+    """Clean slate: forget saved decisions (local only) and this visit's choices."""
+    if not demo_mode():
+        try:
+            with st.spinner("Clearing saved decisions..."):
+                feedback.reset()
+        except Exception as error:
+            show_error(error)
+            return
+    st.session_state.clear()
+    st.success("Fresh start: no saved decisions.")
+
+
 def review_card(part, change, result, decisions):
     change_id = change["candidate"]
     with st.container(border=True):
@@ -150,6 +163,8 @@ def main():
     st.set_page_config(page_title="Design Memory")
     st.title("Design Memory")
     st.write("Cheaper sheet-metal parts, without repeating changes that already failed.")
+    if st.button("▶ Start demo (clears saved decisions)"):
+        start_demo()
     try:
         part = parts.load_part(st.selectbox("1. Pick a part", parts.list_parts()))
     except Exception as error:
