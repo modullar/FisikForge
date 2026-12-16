@@ -1,0 +1,83 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01M9Y32ERVXK1C6ZMARFP9GDC3",
+  "session_id": "64145100-6876-4948-8248-2f41daa15bfd",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-16T00:12:13.258863Z",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "save_step_count": 1,
+  "files_touched": [
+    "tests/test_demo_mode.py",
+    "ui.py"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-sonnet-5-5",
+  "turn_id": "679d27a61271",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 4,
+    "cache_creation_tokens": 3651,
+    "cache_read_tokens": 578540,
+    "output_tokens": 2148,
+    "api_call_count": 2
+  },
+  "session_token_usage": {
+    "input_tokens": 294,
+    "cache_creation_tokens": 380059,
+    "cache_read_tokens": 26063440,
+    "output_tokens": 123189,
+    "api_call_count": 141
+  },
+  "redaction": {
+    "replacements": 47,
+    "layers": {
+      "betterleaks": 4,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 8,
+      "credentialed_uri": 0,
+      "entropy": 35,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_011kfeBu5csvmk7CrvRqjRAV",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "superpowers:systematic-debugging"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "9913e45283c3",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 42,
+        "end": 43,
+        "entry_ids": [
+          "569bad7d-3dd1-45f6-8ff2-2f9a99d3891d"
+        ],
+        "tool_use_id": "toolu_011kfeBu5csvmk7CrvRqjRAV"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_011kfeBu5csvmk7CrvRqjRAV"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: superpowers:systematic-debugging",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 10
+  }
+}
